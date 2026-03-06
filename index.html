@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CALC-NET | Advanced Integration</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script>
+        window.MathJax = {
+            tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] }
+        };
+    </script>
+    <script id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    
+    <style>
+        :root {
+            --bg-color: #050505; --neon-blue: #00f2ff; --neon-pink: #ff00ea; --panel-bg: rgba(10, 15, 30, 0.85);
+        }
+        body {
+            background-color: var(--bg-color);
+            background-image: radial-gradient(circle at 50% 50%, #111827 0%, #000 100%);
+            color: #e2e8f0; font-family: 'Courier New', Courier, monospace; min-height: 100vh;
+        }
+        .glass-panel {
+            background: var(--panel-bg); border: 1px solid rgba(0, 242, 255, 0.3);
+            box-shadow: 0 0 15px rgba(0, 242, 255, 0.1); backdrop-filter: blur(10px);
+        }
+        .neon-text-blue { text-shadow: 0 0 8px var(--neon-blue); color: var(--neon-blue); }
+        .neon-text-pink { text-shadow: 0 0 8px var(--neon-pink); color: var(--neon-pink); }
+        
+        .nav-btn { background: transparent; border: 1px solid #334155; color: #94a3b8; transition: all 0.3s ease; }
+        .nav-btn.active {
+            border-color: var(--neon-blue); color: var(--neon-blue);
+            background: rgba(0, 242, 255, 0.1); box-shadow: inset 0 0 10px rgba(0, 242, 255, 0.2);
+        }
+        
+        .sub-nav-btn { transition: all 0.3s ease; border-bottom: 2px solid transparent; }
+        .sub-nav-btn.active { color: var(--neon-pink); border-bottom-color: var(--neon-pink); text-shadow: 0 0 8px rgba(255, 0, 234, 0.5); }
+        
+        .calc-container { width: 100%; height: 350px; border: 1px solid var(--neon-blue); border-radius: 8px; margin-bottom: 1.5rem; background: #000; overflow: hidden; position: relative;}
+        canvas { width: 100%; height: 100%; object-fit: contain; }
+        
+        .tab-content { position: absolute; opacity: 0; pointer-events: none; visibility: hidden; transition: opacity 0.3s; }
+        .tab-content.active { position: relative; opacity: 1; pointer-events: auto; visibility: visible; }
+
+        input[type="text"] { background: #000; border: 1px solid var(--neon-pink); color: var(--neon-pink); outline: none; transition: 0.3s; }
+        input[type="text"]:focus { box-shadow: 0 0 10px var(--neon-pink); }
+        input[type="text"]:disabled { border-color: #333; color: #555; }
+        
+        .submit-btn { background: rgba(255, 0, 234, 0.1); border: 1px solid var(--neon-pink); color: var(--neon-pink); transition: 0.3s; cursor: pointer; text-transform: uppercase; letter-spacing: 1px;}
+        .submit-btn:hover:not(:disabled) { background: var(--neon-pink); color: #000; box-shadow: 0 0 15px var(--neon-pink); }
+        
+        .next-btn { background: rgba(0, 242, 255, 0.1); border: 1px solid var(--neon-blue); color: var(--neon-blue); transition: 0.3s; cursor: pointer; text-transform: uppercase; letter-spacing: 1px;}
+        .next-btn:hover { background: var(--neon-blue); color: #000; box-shadow: 0 0 15px var(--neon-blue); }
+
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 20px; width: 20px; border-radius: 50%; background: var(--neon-blue); cursor: pointer; margin-top: -8px; box-shadow: 0 0 10px var(--neon-blue); }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 4px; cursor: pointer; background: #334155; border-radius: 2px; }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <header class="max-w-7xl mx-auto mb-8 border-b border-gray-800 pb-4">
+        <h1 class="text-4xl md:text-5xl font-black italic tracking-widest neon-text-blue">CALC-NET // AP Calculus BC</h1>
+        <p class="text-sm tracking-widest text-gray-400 mt-2">Module: Advanced Integration & Differential Equations</p>
+    </header>
+
+    <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-4 gap-6">
+        
+        <nav class="lg:col-span-1 flex flex-col gap-3">
+            <div class="text-sm text-gray-500 mb-2 uppercase tracking-widest border-b border-gray-800 pb-2">Select Sector</div>
+            <button onclick="switchTab('parts')" id="btn-parts" class="nav-btn active p-4 text-left font-bold rounded uppercase text-sm tracking-wider">1. Int. by Parts</button>
+            <button onclick="switchTab('growth')" id="btn-growth" class="nav-btn p-4 text-left font-bold rounded uppercase text-sm tracking-wider">2. Growth & Decay</button>
+            <button onclick="switchTab('partial')" id="btn-partial" class="nav-btn p-4 text-left font-bold rounded uppercase text-sm tracking-wider">3. Partial Fractions</button>
+        </nav>
+
+        <main class="lg:col-span-3 glass-panel p-6 rounded-xl relative min-h-[600px]">
+            
+            <section id="tab-parts" class="tab-content active w-full">
+                <div class="flex gap-6 mb-6 border-b border-gray-800 pb-2">
+                    <button onclick="switchSubTab('parts', 'learn')" id="btn-parts-learn" class="sub-nav-btn active font-bold uppercase tracking-wider pb-2 text-neon-pink border-neon-pink">Concept & Graph</button>
+                    <button onclick="switchSubTab('parts', 'practice')" id="btn-parts-practice" class="sub-nav-btn font-bold uppercase tracking-wider pb-2 text-gray-500 border-transparent">Practice Terminal</button>
+                </div>
+
+                <div id="parts-learn" class="grid md:grid-cols-2 gap-8" style="display: grid;">
+                    <div>
+                        <h2 class="text-xl font-bold neon-text-blue mb-4 uppercase tracking-wide">The Process</h2>
+                        <div class="text-gray-300 space-y-4 text-sm leading-relaxed">
+                            <p>Integration by Parts is a method used to integrate the product of two functions. It reverses the Product Rule for derivatives.</p>
+                            <div class="bg-black border border-gray-800 p-4 rounded text-center my-2">
+                                <span class="font-bold text-neon-pink">Formula:</span><br>
+                                $\int u \, dv = uv - \int v \, du$
+                            </div>
+                            <p><strong>Step 1:</strong> Choose $u$ (a function that gets simpler when derived) and $dv$ (a function that is easy to integrate). <br><span class="text-gray-500 italic">Hint: Use ILATE (Inverse Trig, Logarithmic, Algebraic, Trig, Exponential) to pick $u$.</span></p>
+                            <p><strong>Step 2:</strong> Differentiate $u$ to find $du$, and integrate $dv$ to find $v$.</p>
+                            <p><strong>Step 3:</strong> Plug into the formula and solve the new, simpler integral.</p>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="calc-container"><canvas id="canvas-parts" width="800" height="500"></canvas></div>
+                        <div class="bg-black/50 p-4 rounded border border-gray-800">
+                            <label class="text-sm text-cyan-400 font-bold uppercase block mb-3">> Integral Bound for $f(x)=x\cos(x)$: <span id="val-parts" class="text-white ml-2">3.14</span></label>
+                            <input type="range" id="slider-parts" min="0" max="6.28" step="0.1" value="3.14">
+                        </div>
+                    </div>
+                </div>
+
+                <div id="parts-practice" class="max-w-2xl mx-auto mt-8" style="display: none;">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-xl font-bold neon-text-pink uppercase tracking-wide">Practice Terminal</h3>
+                        <span id="status-parts" class="text-sm font-bold text-cyan-500 border border-cyan-500 px-3 py-1 rounded">Q 1 / 3</span>
+                    </div>
+                    <div id="q-text-parts" class="text-base bg-black p-5 rounded border border-gray-800 mb-6 h-32 overflow-y-auto flex items-center leading-relaxed">Loading...</div>
+                    <input type="text" id="input-parts" placeholder="Enter answer (omit + C)..." class="w-full p-4 rounded mb-4 font-bold text-lg">
+                    <button id="submit-parts" class="submit-btn w-full p-4 font-bold rounded">Verify Solution</button>
+                    <div id="feedback-parts" class="mt-6 text-base font-bold min-h-[80px] leading-relaxed"></div>
+                </div>
+            </section>
+
+            <section id="tab-growth" class="tab-content w-full">
+                <div class="flex gap-6 mb-6 border-b border-gray-800 pb-2">
+                    <button onclick="switchSubTab('growth', 'learn')" id="btn-growth-learn" class="sub-nav-btn active font-bold uppercase tracking-wider pb-2 text-neon-pink border-neon-pink">Concept & Graph</button>
+                    <button onclick="switchSubTab('growth', 'practice')" id="btn-growth-practice" class="sub-nav-btn font-bold uppercase tracking-wider pb-2 text-gray-500 border-transparent">Practice Terminal</button>
+                </div>
+
+                <div id="growth-learn" class="grid md:grid-cols-2 gap-8" style="display: grid;">
+                    <div>
+                        <h2 class="text-xl font-bold neon-text-blue mb-4 uppercase tracking-wide">The Process</h2>
+                        <div class="text-gray-300 space-y-4 text-sm leading-relaxed">
+                            <p>Exponential Growth and Decay models situations where the rate of change of a quantity is directly proportional to its current size.</p>
+                            <div class="bg-black border border-gray-800 p-4 rounded text-center my-2">
+                                <span class="font-bold text-neon-pink">Differential Equation & Solution:</span><br>
+                                $\frac{dP}{dt} = kP \implies P(t) = P_0 e^{kt}$
+                            </div>
+                            <p><strong>Step 1:</strong> Identify the initial amount ($P_0$) when $t=0$.</p>
+                            <p><strong>Step 2:</strong> Use a secondary data point (e.g., "population doubles in 5 years") to solve for the continuous growth rate constant ($k$).</p>
+                            <p><strong>Step 3:</strong> Plug $k$ back into the model to predict future amounts $P(t)$ at any given time.</p>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="calc-container"><canvas id="canvas-growth" width="800" height="500"></canvas></div>
+                        <div class="bg-black/50 p-4 rounded border border-gray-800">
+                            <label class="text-sm text-cyan-400 font-bold uppercase block mb-3">> Track Time (t) for $P(t)=20e^{0.1t}$: <span id="val-growth" class="text-white ml-2">5.0</span></label>
+                            <input type="range" id="slider-growth" min="0" max="10" step="0.1" value="5">
+                        </div>
+                    </div>
+                </div>
+
+                <div id="growth-practice" class="max-w-2xl mx-auto mt-8" style="display: none;">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-xl font-bold neon-text-pink uppercase tracking-wide">Practice Terminal</h3>
+                        <span id="status-growth" class="text-sm font-bold text-cyan-500 border border-cyan-500 px-3 py-1 rounded">Q 1 / 3</span>
+                    </div>
+                    <div id="q-text-growth" class="text-base bg-black p-5 rounded border border-gray-800 mb-6 h-32 overflow-y-auto flex items-center leading-relaxed">Loading...</div>
+                    <input type="text" id="input-growth" placeholder="Format: ln(2)/5 or 20e^0.5" class="w-full p-4 rounded mb-4 font-bold text-lg">
+                    <button id="submit-growth" class="submit-btn w-full p-4 font-bold rounded">Verify Solution</button>
+                    <div id="feedback-growth" class="mt-6 text-base font-bold min-h-[80px] leading-relaxed"></div>
+                </div>
+            </section>
+
+            <section id="tab-partial" class="tab-content w-full">
+                <div class="flex gap-6 mb-6 border-b border-gray-800 pb-2">
+                    <button onclick="switchSubTab('partial', 'learn')" id="btn-partial-learn" class="sub-nav-btn active font-bold uppercase tracking-wider pb-2 text-neon-pink border-neon-pink">Concept & Graph</button>
+                    <button onclick="switchSubTab('partial', 'practice')" id="btn-partial-practice" class="sub-nav-btn font-bold uppercase tracking-wider pb-2 text-gray-500 border-transparent">Practice Terminal</button>
+                </div>
+
+                <div id="partial-learn" class="grid md:grid-cols-2 gap-8" style="display: grid;">
+                    <div>
+                        <h2 class="text-xl font-bold neon-text-blue mb-4 uppercase tracking-wide">The Process</h2>
+                        <div class="text-gray-300 space-y-4 text-sm leading-relaxed">
+                            <p>Partial Fraction Decomposition is an algebraic technique used to break down complex rational functions into simpler fractions that are easy to integrate using natural logs.</p>
+                            <div class="bg-black border border-gray-800 p-4 rounded text-center my-2">
+                                <span class="font-bold text-neon-pink">Example Form:</span><br>
+                                $\frac{1}{(x-1)(x+1)} = \frac{A}{x-1} + \frac{B}{x+1}$
+                            </div>
+                            <p><strong>Step 1:</strong> Factor the denominator completely.</p>
+                            <p><strong>Step 2:</strong> Set up the decomposition equation with unknown constants ($A, B$). Multiply through by the common denominator.</p>
+                            <p><strong>Step 3:</strong> Pick strategic values for $x$ (roots of the factors) to cancel out terms and quickly solve for $A$ and $B$.</p>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="calc-container"><canvas id="canvas-partial" width="800" height="500"></canvas></div>
+                        <div class="bg-black/50 p-4 rounded border border-gray-800">
+                            <label class="text-sm text-cyan-400 font-bold uppercase block mb-3">> Area Bound for $f(x)=\frac{1}{x^2-1}$: <span id="val-partial" class="text-white ml-2">3.0</span></label>
+                            <input type="range" id="slider-partial" min="2" max="6" step="0.1" value="3">
+                        </div>
+                    </div>
+                </div>
+
+                <div id="partial-practice" class="max-w-2xl mx-auto mt-8" style="display: none;">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-xl font-bold neon-text-pink uppercase tracking-wide">Practice Terminal</h3>
+                        <span id="status-partial" class="text-sm font-bold text-cyan-500 border border-cyan-500 px-3 py-1 rounded">Q 1 / 3</span>
+                    </div>
+                    <div id="q-text-partial" class="text-base bg-black p-5 rounded border border-gray-800 mb-6 h-32 overflow-y-auto flex items-center leading-relaxed">Loading...</div>
+                    <input type="text" id="input-partial" placeholder="Enter answer here..." class="w-full p-4 rounded mb-4 font-bold text-lg">
+                    <button id="submit-partial" class="submit-btn w-full p-4 font-bold rounded">Verify Solution</button>
+                    <div id="feedback-partial" class="mt-6 text-base font-bold min-h-[80px] leading-relaxed"></div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        /* --- NATIVE CANVAS GRAPHING ENGINE --- */
+        function drawAxes(ctx, w, h, mapX, mapY) {
+            ctx.strokeStyle = '#334155'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(0, mapY(0)); ctx.lineTo(w, mapY(0)); ctx.stroke(); 
+            ctx.beginPath(); ctx.moveTo(mapX(0), 0); ctx.lineTo(mapX(0), h); ctx.stroke(); 
+        }
+
+        function drawGraphParts(b_val) {
+            const canvas = document.getElementById('canvas-parts');
+            if(!canvas) return; const ctx = canvas.getContext('2d');
+            const w = canvas.width, h = canvas.height;
+            ctx.clearRect(0, 0, w, h);
+            const mapX = x => ((x + 1) / 8) * w;
+            const mapY = y => h - ((y + 4) / 8) * h;
+            drawAxes(ctx, w, h, mapX, mapY);
+            const f = x => x * Math.cos(x);
+
+            ctx.fillStyle = 'rgba(255, 0, 234, 0.3)';
+            ctx.beginPath();
+            ctx.moveTo(mapX(0), mapY(0));
+            for(let x = 0; x <= b_val; x += 0.05) ctx.lineTo(mapX(x), mapY(f(x)));
+            ctx.lineTo(mapX(b_val), mapY(0));
+            ctx.fill();
+
+            ctx.strokeStyle = '#00f2ff'; ctx.lineWidth = 4;
+            ctx.beginPath();
+            for(let x = -1; x <= 7; x += 0.05) {
+                if(x === -1) ctx.moveTo(mapX(x), mapY(f(x)));
+                else ctx.lineTo(mapX(x), mapY(f(x)));
+            }
+            ctx.stroke();
+        }
+
+        function drawGraphGrowth(t_val) {
+            const canvas = document.getElementById('canvas-growth');
+            if(!canvas) return; const ctx = canvas.getContext('2d');
+            const w = canvas.width, h = canvas.height;
+            ctx.clearRect(0, 0, w, h);
+            const mapX = x => ((x + 1) / 12) * w;
+            const mapY = y => h - ((y + 10) / 70) * h;
+            drawAxes(ctx, w, h, mapX, mapY);
+            const f = t => 20 * Math.exp(0.1 * t);
+
+            ctx.strokeStyle = '#00f2ff'; ctx.lineWidth = 4;
+            ctx.beginPath();
+            for(let x = -1; x <= 11; x += 0.1) {
+                if(x === -1) ctx.moveTo(mapX(x), mapY(f(x)));
+                else ctx.lineTo(mapX(x), mapY(f(x)));
+            }
+            ctx.stroke();
+
+            let ptY = f(t_val);
+            ctx.fillStyle = '#ff00ea';
+            ctx.beginPath();
+            ctx.arc(mapX(t_val), mapY(ptY), 8, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.fillStyle = '#fff'; ctx.font = '20px monospace';
+            ctx.fillText(`t=${t_val.toFixed(1)}, P=${ptY.toFixed(1)}`, mapX(t_val) - 60, mapY(ptY) - 20);
+        }
+
+        function drawGraphPartial(b_val) {
+            const canvas = document.getElementById('canvas-partial');
+            if(!canvas) return; const ctx = canvas.getContext('2d');
+            const w = canvas.width, h = canvas.height;
+            ctx.clearRect(0, 0, w, h);
+            const mapX = x => (x / 7) * w;
+            const mapY = y => h - ((y + 1) / 3.5) * h;
+            drawAxes(ctx, w, h, mapX, mapY);
+
+            ctx.strokeStyle = '#475569'; ctx.lineWidth = 2; ctx.setLineDash([10, 10]);
+            ctx.beginPath(); ctx.moveTo(mapX(1), 0); ctx.lineTo(mapX(1), h); ctx.stroke();
+            ctx.setLineDash([]); 
+
+            const f = x => 1 / (Math.pow(x, 2) - 1);
+
+            ctx.fillStyle = 'rgba(255, 0, 234, 0.3)';
+            ctx.beginPath();
+            ctx.moveTo(mapX(2), mapY(0));
+            for(let x = 2; x <= b_val; x += 0.05) ctx.lineTo(mapX(x), mapY(f(x)));
+            ctx.lineTo(mapX(b_val), mapY(0));
+            ctx.fill();
+
+            ctx.strokeStyle = '#00f2ff'; ctx.lineWidth = 4;
+            ctx.beginPath();
+            for(let x = 0; x <= 0.9; x += 0.05) {
+                if(x === 0) ctx.moveTo(mapX(x), mapY(f(x))); else ctx.lineTo(mapX(x), mapY(f(x)));
+            }
+            ctx.stroke();
+
+            ctx.beginPath();
+            for(let x = 1.1; x <= 7; x += 0.05) {
+                if(x === 1.1) ctx.moveTo(mapX(x), mapY(f(x))); else ctx.lineTo(mapX(x), mapY(f(x)));
+            }
+            ctx.stroke();
+        }
+
+        /* --- LOGIC CONTROLLERS --- */
+        window.onload = function() {
+            drawGraphParts(3.14); drawGraphGrowth(5.0); drawGraphPartial(3.0);
+            restartProtocol('parts'); restartProtocol('growth'); restartProtocol('partial');
+        };
+
+        // Sliders
+        document.getElementById('slider-parts').addEventListener('input', e => { 
+            let val = parseFloat(e.target.value); document.getElementById('val-parts').innerText = val.toFixed(2); drawGraphParts(val);
+        });
+        document.getElementById('slider-growth').addEventListener('input', e => { 
+            let val = parseFloat(e.target.value); document.getElementById('val-growth').innerText = val.toFixed(2); drawGraphGrowth(val);
+        });
+        document.getElementById('slider-partial').addEventListener('input', e => { 
+            let val = parseFloat(e.target.value); document.getElementById('val-partial').innerText = val.toFixed(2); drawGraphPartial(val);
+        });
+
+        // Main Tab Switcher
+        function switchTab(tabId) {
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById('btn-' + tabId).classList.add('active');
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            document.getElementById('tab-' + tabId).classList.add('active');
+            
+            // Default to 'learn' sub-tab when switching main tabs
+            switchSubTab(tabId, 'learn');
+        }
+
+        // Sub Tab Switcher (Learn vs Practice)
+        function switchSubTab(topic, mode) {
+            // Hide both
+            document.getElementById(`${topic}-learn`).style.display = 'none';
+            document.getElementById(`${topic}-practice`).style.display = 'none';
+            
+            // Reset button styles
+            document.getElementById(`btn-${topic}-learn`).classList.remove('text-neon-pink', 'border-neon-pink');
+            document.getElementById(`btn-${topic}-practice`).classList.remove('text-neon-pink', 'border-neon-pink');
+            document.getElementById(`btn-${topic}-learn`).classList.add('text-gray-500', 'border-transparent');
+            document.getElementById(`btn-${topic}-practice`).classList.add('text-gray-500', 'border-transparent');
+
+            // Show selected and activate style
+            const gridStyle = mode === 'learn' ? 'grid' : 'block';
+            document.getElementById(`${topic}-${mode}`).style.display = gridStyle;
+            document.getElementById(`btn-${topic}-${mode}`).classList.remove('text-gray-500', 'border-transparent');
+            document.getElementById(`btn-${topic}-${mode}`).classList.add('text-neon-pink', 'border-neon-pink');
+
+            // Redraw canvas if going back to learn tab to ensure it isn't blank
+            if(mode === 'learn') {
+                let val = parseFloat(document.getElementById(`slider-${topic}`).value);
+                if(topic === 'parts') drawGraphParts(val);
+                if(topic === 'growth') drawGraphGrowth(val);
+                if(topic === 'partial') drawGraphPartial(val);
+            }
+        }
+
+        // Database
+        const bank = {
+            'parts': [
+                { q: "Evaluate the indefinite integral: $\\int x e^x dx$ (omit +C).", a: ['xe^x-e^x', 'e^x(x-1)'], exp: "$u=x$, $dv=e^x dx \\implies uv - \\int v du = x e^x - \\int e^x dx = x e^x - e^x$" },
+                { q: "Evaluate the indefinite integral: $\\int \\ln(x) dx$ (omit +C).", a: ['xln(x)-x', 'xlnx-x', 'x(ln(x)-1)', 'x(lnx-1)'], exp: "$u=\\ln(x)$, $dv=dx \\implies x\\ln(x) - \\int x(\\frac{1}{x})dx = x\\ln(x) - x$" },
+                { q: "Evaluate the definite integral: $\\int_0^{\\pi} x \\sin(x) dx$.", a: ['pi', '\\pi'], exp: "$u=x$, $dv=\\sin(x)dx \\implies [-x\\cos(x)]_0^\\pi - \\int_0^\\pi (-\\cos(x))dx = \\pi$" }
+            ],
+            'growth': [
+                { q: "If $\\frac{dy}{dt} = 0.05y$ and $y(0) = 20$, find $y(10)$.", a: ['20e^0.5', '20e^{0.5}', '20e^(0.5)', '32.97'], exp: "$y(t) = Ce^{kt} \\implies y(t) = 20e^{0.05t} \\implies y(10) = 20e^{0.5}$" },
+                { q: "A bacteria culture doubles in 5 hours. Find the growth constant $k$.", a: ['ln(2)/5', '\\ln(2)/5', '\\frac{\\ln(2)}{5}', '0.138', '0.139'], exp: "$2P_0 = P_0 e^{k(5)} \\implies 2 = e^{5k} \\implies k = \\frac{\\ln(2)}{5}$" },
+                { q: "If $\\frac{dP}{dt} = kP$ and population drops 10% in 2 years, find $k$.", a: ['ln(0.9)/2', '\\ln(0.9)/2', '\\frac{\\ln(0.9)}{2}', '-0.052', '-0.053'], exp: "$0.9P_0 = P_0 e^{2k} \\implies \\ln(0.9) = 2k \\implies k = \\frac{\\ln(0.9)}{2}$" }
+            ],
+            'partial': [
+                { q: "Find coefficient $A$ in the decomposition: $\\frac{x+5}{(x-1)(x+2)} = \\frac{A}{x-1} + \\frac{B}{x+2}$.", a: ['2'], exp: "$x+5 = A(x+2) + B(x-1)$. Let $x=1 \\implies 6 = 3A \\implies A=2$." },
+                { q: "Find coefficient $B$ in the decomposition: $\\frac{x+5}{(x-1)(x+2)} = \\frac{A}{x-1} + \\frac{B}{x+2}$.", a: ['-1'], exp: "$x+5 = A(x+2) + B(x-1)$. Let $x=-2 \\implies 3 = -3B \\implies B=-1$." },
+                { q: "Evaluate: $\\int_2^3 \\frac{1}{x^2-x} dx$.", a: ['ln(4/3)', '\\ln(4/3)', 'ln(4)-ln(3)', '\\ln(4)-\\ln(3)'], exp: "$\\frac{1}{x(x-1)} = \\frac{1}{x-1} - \\frac{1}{x}$. Integral becomes $[\\ln|x-1| - \\ln|x|]_2^3 = \\ln(4/3)$" }
+            ]
+        };
+
+        let currentQNum = { 'parts': 0, 'growth': 0, 'partial': 0 }; 
+        let scores = { 'parts': 0, 'growth': 0, 'partial': 0 };
+        let currentTries = { 'parts': 0, 'growth': 0, 'partial': 0 };
+        let qOrder = { 'parts': [0,1,2], 'growth': [0,1,2], 'partial': [0,1,2] };
+        const maxTries = 3;
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function triggerMathFormatting() {
+            if (window.MathJax && typeof MathJax.typeset === 'function') {
+                try { MathJax.typesetClear(); MathJax.typeset(); } catch(e) {}
+            }
+        }
+
+        function restartProtocol(topic) {
+            scores[topic] = 0; currentQNum[topic] = 0;
+            shuffleArray(qOrder[topic]); loadQuestion(topic);
+        }
+
+        function loadQuestion(topic) {
+            if (currentQNum[topic] >= 3) { showScoreScreen(topic); return; }
+            const actualIndex = qOrder[topic][currentQNum[topic]];
+            currentTries[topic] = 0;
+            
+            document.getElementById(`status-${topic}`).innerText = `Q ${currentQNum[topic] + 1} / 3`; 
+            document.getElementById(`q-text-${topic}`).innerHTML = `<span class="block w-full">${bank[topic][actualIndex].q}</span>`;
+            triggerMathFormatting();
+            
+            const inputField = document.getElementById(`input-${topic}`);
+            inputField.value = ''; inputField.disabled = false; inputField.style.display = 'block'; 
+            document.getElementById(`feedback-${topic}`).innerHTML = '';
+            
+            const btn = document.getElementById(`submit-${topic}`);
+            btn.innerText = 'Verify Solution'; btn.className = 'submit-btn w-full p-4 font-bold rounded';
+            btn.disabled = false; btn.onclick = () => checkAnswer(topic);
+        }
+
+        function checkAnswer(topic) {
+            const actualIndex = qOrder[topic][currentQNum[topic]];
+            const data = bank[topic][actualIndex];
+            const inputField = document.getElementById(`input-${topic}`);
+            const userInput = inputField.value.replace(/\s/g, '').toLowerCase();
+            const feedbackDiv = document.getElementById(`feedback-${topic}`);
+            const btn = document.getElementById(`submit-${topic}`);
+
+            currentTries[topic]++;
+            let isCorrect = data.a.includes(userInput);
+
+            if (isCorrect) {
+                scores[topic]++;
+                feedbackDiv.innerHTML = `<span class="text-neon-green">>> Access Granted. Correct!</span><br><span class="text-gray-400 mt-2 block">Solution: ${data.exp}</span>`;
+                triggerMathFormatting();
+            } else {
+                if (currentTries[topic] < maxTries) {
+                    feedbackDiv.innerHTML = `<span class="text-red-500">>> Error: Incorrect value. Tries remaining: ${maxTries - currentTries[topic]}</span>`; return; 
+                } else {
+                    feedbackDiv.innerHTML = `<span class="text-red-500">>> System Locked. Max attempts.</span><br><span class="text-neon-blue mt-2 block">Solution: ${data.exp}</span>`;
+                    triggerMathFormatting();
+                }
+            }
+            inputField.disabled = true;
+            btn.innerText = 'Next Question >>'; btn.className = 'next-btn w-full p-4 font-bold rounded';
+            btn.onclick = () => { currentQNum[topic]++; loadQuestion(topic); };
+        }
+
+        function showScoreScreen(topic) {
+            document.getElementById(`status-${topic}`).innerText = `Complete`;
+            document.getElementById(`q-text-${topic}`).innerHTML = `
+                <div class="text-center w-full py-2">
+                    <div class="text-2xl font-black neon-text-blue mb-3 uppercase tracking-wider">Protocol Complete</div>
+                    <div class="text-base text-gray-300 mb-2">Final Accuracy Score:</div>
+                    <div class="text-5xl font-bold neon-text-pink my-4">${scores[topic]} / 3</div> 
+                </div>`;
+            document.getElementById(`input-${topic}`).style.display = 'none'; 
+            document.getElementById(`feedback-${topic}`).innerHTML = '';
+            
+            const btn = document.getElementById(`submit-${topic}`);
+            btn.innerText = 'Restart Practice';
+            btn.className = 'next-btn w-full p-4 font-bold rounded border-neon-pink text-neon-pink hover:bg-neon-pink hover:text-black hover:shadow-[0_0_15px_#ff00ea]';
+            btn.onclick = () => restartProtocol(topic);
+        }
+    </script>
+</body>
+</html>
